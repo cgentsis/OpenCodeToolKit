@@ -7,11 +7,15 @@ architecture document.
 
 ## Repository layout
 
-- `skills/<name>/SKILL.md` — one OpenCode skill per directory. `opencode.jsonc`
-  registers `./skills` via `skills.paths`, so OpenCode discovers skills from
-  these files only.
+- `skills/<name>/SKILL.md` — one OpenCode skill per directory.
+  `opencode.jsonc` registers `./skills` in the V2 `skills` array, so OpenCode
+  discovers skills from these files only. The directory name is the skill `id`
+  and is case-sensitive; frontmatter `name` is display-only.
 - `skills/_shared/` — reference material shared by council skills. Directories
   without `SKILL.md` are not registered as skills.
+- `skills/_docs/` — skill discovery documentation. Underscore-prefixed
+  directories are skipped by discovery, which keeps root-level `*.md` files from
+  being registered as skills.
 - `skills/<name>/evals/` — `evals.json` (task prompts) and `trigger-evals.json`
   (description-triggering queries) for each prompt-driven skill.
 - `skills/skill-evals/` — the eval runner: modular CommonJS files
@@ -43,7 +47,10 @@ architecture document.
   cursor lives only in the approved temp directory and is removed on stop,
   merge/close, or session cleanup. The skill never merges a PR.
 - Root-level `run-*.js` and `*-worktree.js` scripts — CLI entrypoints for
-  script-backed skills. Skills invoke them from the repository root.
+  script-backed skills. They resolve their toolkit-internal modules relative to
+  the script file and operate on the git repository in the current working
+  directory, so they can be invoked from another repository through the toolkit
+  path.
 - `test/` — Jest unit tests. Scripts must expose pure helpers where practical
   and mock `child_process` rather than touching the real filesystem or git.
 - `docs/ideas/` — validated what/why artifacts from `idea-discovery`.
@@ -53,6 +60,25 @@ architecture document.
 - `worktrees/<branch>` — linked git worktrees, ignored by git.
 - `agents/` and `runbooks/` — reusable role prompts and operational checklists;
   neither is registered with OpenCode automatically.
+
+## OpenCode discovery (V2)
+
+- `opencode.jsonc` uses `"skills": ["./skills"]`. The deprecated
+  `{ "paths": [...] }` object is accepted for compatibility but not used here.
+- Relative entries resolve from the active working directory, not the config
+  file. A global config must register the absolute path to this `skills/`
+  directory.
+- Explicit `skills` entries take precedence over same-id skills discovered under
+  `.opencode/skills` or `~/.agents/skills`.
+- A skill's `id` is its directory name and is case-sensitive. Frontmatter `name`
+  is display-only. Agent instructions may reference `@<skill-id>`.
+- Root-level `*.md` files under a skill source are discovered as skills; that is
+  why discovery documentation lives in `skills/_docs/`.
+- `metadata.opencode/autoinvoke: false`, `disable-model-invocation: true`,
+  `license`, and `compatibility` are optional fields. This repository sets none
+  of them and keeps descriptions plus eval files as the trigger contract.
+- `aliases:`, `alias_of`, and `type` are repository-only metadata. OpenCode does
+  not interpret them, and `manifest.jsonc` files are ignored.
 
 ## Skill pipeline
 
@@ -77,22 +103,24 @@ hard gate, and verification rules. `implementation` is not a council skill.
   `gh` mutations. Destructive scripts must fail closed on any lookup failure.
 - Environment variables configure scripts (`AUTO_PR`, `DRY_RUN`, `BASE_REF`,
   `COMMIT_PATHS`, etc.); options tables live in both `SKILL.md` and
-  `skills/README.md`.
+  `skills/_docs/README.md`.
 - `manifest.jsonc` files are illustrative metadata only. Nothing in this
-  repository dispatches them.
+  repository dispatches them, and OpenCode ignores them.
 - Read-only validators report findings without writing files. They reuse
   existing helpers instead of duplicating validation logic and fail closed on
   ambiguous input.
 - `review-gate/run.js` is a read-only review runner: it executes the commands
   listed in `checks/<type>.json`, captures their output, and writes a Markdown
-  report with YAML frontmatter under `docs/reviews/`. It never edits source
-  files or calls `gh`. Frontmatter fields include `type`, `head`,
-  `scripted_verdict`, `advisory_notes`, and `approved`; the scripted verdict is
-  authoritative and the council appendix is advisory only.
+  report with YAML frontmatter under the reviewed repository's `docs/reviews/`.
+  It never edits source files or calls `gh`. Frontmatter fields include `type`,
+  `head`, `scripted_verdict`, `advisory_notes`, and `approved`; the scripted
+  verdict is authoritative and the council appendix is advisory only.
 - Alias wrappers are declared in `review-gate/SKILL.md` frontmatter under
-  `aliases:`. The validator exempts declared aliases from per-skill eval files
-  but fails closed on any undeclared wrapper directory whose `SKILL.md` marks it
-  as an alias.
+  `aliases:`. This is repository-only metadata: OpenCode treats each wrapper as
+  an independent skill id and does not interpret `aliases:`, `alias_of`, or
+  `type`. The validator exempts declared wrappers from per-skill eval files but
+  fails closed on any undeclared wrapper directory whose `SKILL.md` marks it as
+  an alias.
 - Watchers are script-backed skills with bounded lifetimes. `pr-lifecycle-monitor`
   registers tracked PRs in memory only, subscribes per PR with `gh event listen`,
   falls back to a fixed one-minute `gh api` poll, deduplicates by comment `id`
@@ -118,9 +146,10 @@ hard gate, and verification rules. `implementation` is not a council skill.
   `skills/skill-evals/`; the accepted bar for the skill set is 0 errors and 0
   warnings offline.
 - Skill directories listed as aliases in `review-gate/SKILL.md` are exempt from
-  the eval-file requirement. The exemption is fail-closed: the aliases must be
+  the eval-file requirement. The exemption is fail-closed: the wrappers must be
   declared by the core skill, and the validator reports unknown or stale
-  aliases as errors.
+  declarations as errors. This registry is repository-only and independent of
+  OpenCode discovery.
 
 ## Debugging conventions
 
@@ -162,8 +191,9 @@ hard gate, and verification rules. `implementation` is not a council skill.
   exits non-zero on any failure. It uses only Node built-ins and is never a CI
   gate.
 - Documentation-only changes get no exemption from the baseline checks.
-- For skill changes, run `node skills/skill-authoring/validate-skill-set.js` as
-  a task-specific check in addition to the baseline checks.
+- For skill changes, run
+  `node <toolkit-root>/skills/skill-authoring/validate-skill-set.js` as a
+  task-specific check in addition to the baseline checks.
 - For code delivered through `review-and-pr`, an approved review report is
   required. `review-and-pr` checks `docs/reviews/code.md` at the start of its
   workflow, requires `approved: true`, `scripted_verdict: pass`, and a `head`

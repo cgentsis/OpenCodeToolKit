@@ -1,7 +1,15 @@
 # Skills
 
 Shared OpenCode skills. OpenCode discovers each skill through its `SKILL.md`
-file, and `opencode.jsonc` registers this directory via `skills.paths`.
+file, and `opencode.jsonc` registers this directory in the V2 `skills` array.
+Directories whose names start with `_` (such as `_shared/` and `_docs/`) are not
+registered as skills.
+
+The same `skills/` directory can be registered globally so the toolkit is
+available in every repository. In that setup the toolkit checkout is not the
+repository you are changing. Commands below use `<toolkit-root>` for the
+checkout that contains `skills/`; run script-backed skills from the repository
+they operate on and invoke the script through that path.
 
 ## Pipeline
 
@@ -17,9 +25,11 @@ after an explicit decision. `create-worktree-on-change` is a mandatory
 pre-change step used by every skill that writes files. `review-gate` is the
 required read-only review step between implementation and PR: its core skill
 runs scripted checks followed by an advisory council loop and writes
-`docs/reviews/<type>.md`. Three aliases — `code-review-gate`,
+`docs/reviews/<type>.md`. Three wrapper skills — `code-review-gate`,
 `design-review-gate`, and `specs-review-gate` — each fix the review type and
-delegate to the core skill. `review-and-pr` enforces the approved
+delegate to the core skill. They are separate skill ids; the `aliases:` list in
+`review-gate/SKILL.md` is repository-only metadata read by the validator, not by
+OpenCode. `review-and-pr` enforces the approved
 `docs/reviews/code.md` report. `finish-worktree` runs after the PR is merged and
 is the only stage that removes a worktree.
 
@@ -83,12 +93,12 @@ then a mandatory advisory council loop, and the report is approved only after
 all checks pass and the user explicitly approves. It never edits source files,
 commits, pushes, or calls `gh`.
 
-From the repository root:
+From the repository being reviewed:
 
 ```bash
-node skills/review-gate/run.js --type code
-node skills/review-gate/run.js --type design --out docs/reviews/my-design.md
-node skills/review-gate/run.js --help
+node <toolkit-root>/skills/review-gate/run.js --type code
+node <toolkit-root>/skills/review-gate/run.js --type design --out docs/reviews/my-design.md
+node <toolkit-root>/skills/review-gate/run.js --help
 ```
 
 | Option | Argument | Default | Purpose |
@@ -101,9 +111,10 @@ The default report path is `docs/reviews/<type>.md`. The report frontmatter
 contains `type`, `head`, `scripted_verdict`, `advisory_notes`, and `approved`.
 `review-and-pr` enforces the approved `docs/reviews/code.md` report.
 
-Three alias wrappers — `code-review-gate`, `design-review-gate`, and
+Three wrapper skills — `code-review-gate`, `design-review-gate`, and
 `specs-review-gate` — add no logic of their own. Each fixes the type (`code`,
-`design`, or `specs`) and delegates to this core skill.
+`design`, or `specs`) and delegates to this core skill. OpenCode treats each as
+its own skill id; `alias_of` and `type` are repository-only metadata.
 
 ### review-and-pr
 
@@ -113,7 +124,7 @@ only with explicit user authorization. It enforces the approved
 `docs/reviews/code.md` report produced by `review-gate` before committing.
 
 ```bash
-node run-review-pr.js
+node <toolkit-root>/run-review-pr.js
 ```
 
 | Option | Environment variable | Default | Description |
@@ -129,8 +140,8 @@ node run-review-pr.js
 | `prBody` | `PR_BODY` | commit body | PR body. |
 
 Requires `origin`, and the GitHub CLI (`gh`) installed and authenticated. A dry
-run does not call `gh` or change anything. Use `DRY_RUN=yes node run-review-pr.js`
-to preview.
+run does not call `gh` or change anything. Use
+`DRY_RUN=yes node <toolkit-root>/run-review-pr.js` to preview.
 
 ### pr-lifecycle-monitor
 
@@ -157,8 +168,8 @@ is a temporary file in the approved temp directory and is removed on stop,
 merge/close, or session cleanup.
 
 ```bash
-node skills/pr-lifecycle-monitor/wait-for-activity.js '<json array of tracked PRs>'
-node skills/pr-lifecycle-monitor/monitor.js '<json array of tracked PRs>'
+node <toolkit-root>/skills/pr-lifecycle-monitor/wait-for-activity.js '<json array of tracked PRs>'
+node <toolkit-root>/skills/pr-lifecycle-monitor/monitor.js '<json array of tracked PRs>'
 ```
 
 The argument is a JSON array of tracked PR objects, for example with `number`,
@@ -178,7 +189,7 @@ the requested branch are reused, and `HEAD` (or `BASE_REF`) is used as the base
 for new branches.
 
 ```bash
-node skills/create-worktree-on-change/ensure-worktree.js <task-name>
+node <toolkit-root>/skills/create-worktree-on-change/ensure-worktree.js <task-name>
 ```
 
 | Option | Environment variable | Default | Description |
@@ -188,9 +199,9 @@ node skills/create-worktree-on-change/ensure-worktree.js <task-name>
 | `baseRef` | `BASE_REF` | `HEAD` | Base ref for new branches. |
 
 Worktrees are created under `worktrees/<branch>`, which is ignored by git.
-`node create-and-review.js <name>` creates a worktree and runs `review-and-pr`
-only when that worktree already has pending changes; a fresh worktree skips the
-PR workflow.
+`node <toolkit-root>/create-and-review.js <name>` creates a worktree and runs
+`review-and-pr` only when that worktree already has pending changes; a fresh
+worktree skips the PR workflow.
 
 ### finish-worktree
 
@@ -201,8 +212,8 @@ branch with `git branch -d`. It never deletes a remote branch and never commits,
 pushes, or merges.
 
 ```bash
-DRY_RUN=yes node finish-worktree.js <branch>
-node finish-worktree.js <branch>
+DRY_RUN=yes node <toolkit-root>/finish-worktree.js <branch>
+node <toolkit-root>/finish-worktree.js <branch>
 ```
 
 | Option | Environment variable | Default | Description |
@@ -223,9 +234,9 @@ opt-in `--live` check using the `opencode` CLI. Live output is informational
 only and never a pass/fail gate.
 
 ```bash
-node skills/skill-evals/run-evals.js --offline
-node skills/skill-evals/run-evals.js idea-discovery
-node skills/skill-evals/run-evals.js --live
+node <toolkit-root>/skills/skill-evals/run-evals.js --offline
+node <toolkit-root>/skills/skill-evals/run-evals.js idea-discovery
+node <toolkit-root>/skills/skill-evals/run-evals.js --live
 ```
 
 | Flag | Purpose |
@@ -251,7 +262,7 @@ the claim if any check fails or cannot run. There is no exemption for
 documentation-only changes.
 
 ```bash
-node skills/verification-before-completion/verify-completion.js
+node <toolkit-root>/skills/verification-before-completion/verify-completion.js
 ```
 
 The helper is optional: it runs the baseline checks in one step, prints their
@@ -279,7 +290,7 @@ use `Exempt: docs/config-only` with a one-line reason.
 The minimal validator is:
 
 ```bash
-node skills/test-driven-development/check-tdd-evidence.js <task-file>
+node <toolkit-root>/skills/test-driven-development/check-tdd-evidence.js <task-file>
 ```
 
 `implementation` runs it before completing a task; `review-and-pr` reuses it as
@@ -299,13 +310,40 @@ skill rather than duplicating its rules.
 The `manifest.jsonc` files in `create-worktree-on-change/` and `review-and-pr/`
 describe hypothetical event entrypoints (`on_change`, `on_ready`) for an
 external orchestrator. They are **illustrative metadata**: nothing in this
-repository reads or dispatches them, and OpenCode does not use them. OpenCode
+repository reads or dispatches them, and OpenCode ignores them. OpenCode
 discovers skills from `SKILL.md` only. Wire them up in your own orchestrator if
 you want event-driven behavior.
 
+## OpenCode V2 discovery notes
+
+- **Registration.** `opencode.jsonc` uses the V2 `skills` array:
+  `"skills": ["./skills"]`. The deprecated object form
+  (`"skills": { "paths": [...] }`) still works, but new config should use the
+  array. Relative entries resolve from the active working directory, not the
+  config file; register an absolute path for a global config.
+- **Precedence.** Explicit `skills` entries have the highest precedence, so the
+  toolkit path can override same-id skills from `.opencode/skills` or
+  `~/.agents/skills`.
+- **IDs.** A skill's `id` is its directory name and is case-sensitive. The
+  frontmatter `name` is display-only. Load skills with `id: "<skill-id>"`, and
+  agent instructions may reference `@<skill-id>`.
+- **Documentation location.** Root-level `*.md` files under a skill source are
+  discovered as skills. Keep discovery documentation in `_docs/` (underscore
+  directories are skipped) rather than at the `skills/` root.
+- **Optional metadata.** V2 accepts `metadata.opencode/autoinvoke: false` to
+  stop automatic invocation and `disable-model-invocation: true` for
+  user-invoked-only skills. `license` and `compatibility` are accepted but not
+  interpreted. This repository does not set these fields; descriptions and eval
+  files remain the trigger contract.
+- **Repository-only metadata.** `aliases:`, `alias_of`, and `type` are read by
+  this repository's validator and documentation. OpenCode does not interpret
+  them; wrapper directories are independent skill ids.
+- **Ignored files.** `manifest.jsonc` files are illustrative only, and OpenCode
+  does not read them.
+
 ## Testing and evals
 
-Run the script unit tests with:
+Run the script unit tests from the toolkit root:
 
 ```bash
 npm test
@@ -325,11 +363,13 @@ evaluation harness when changing a skill's description or workflow.
 ## Adding a skill
 
 1. Create `skills/<name>/SKILL.md` with `name` and `description` frontmatter.
+   The directory name is the skill `id`, so keep it lowercase and hyphenated.
 2. Write the description for **triggering**: what the skill does, when to use
    it, and what it does not do. Keep operational notes in the body.
 3. Keep the body lean. Put reusable conventions in a `references/` or the
    shared protocol and link to them instead of copying text.
 4. Add `evals/evals.json` and, for prompt-driven skills,
    `evals/trigger-evals.json`.
-5. Add a section to this README describing the skill and its inputs/outputs.
+5. Add a section to this `_docs/README.md` describing the skill and its
+   inputs/outputs. Do not add documentation files at the `skills/` root.
 6. If the skill must run before other work, add a discovery rule to `AGENTS.md`.

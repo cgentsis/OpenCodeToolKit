@@ -15,7 +15,7 @@ async function main() {
     throw new Error('Failed to create or locate worktree');
   }
 
-  const { run, hasChanges } = require(path.join(repoRoot, 'skills', 'review-and-pr', 'review-pr.js'));
+  const { run, hasChanges } = require(path.join(__dirname, 'skills', 'review-and-pr', 'review-pr.js'));
 
   // A fresh worktree has nothing to commit. Pushing it would create an empty
   // branch and a meaningless PR, so skip the PR workflow in that case.

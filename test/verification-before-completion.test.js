@@ -105,6 +105,30 @@ describe('verify-completion helper', () => {
     expect(lines.join('\n')).not.toContain('node --check ');
   });
 
+  test('runs baseline checks in the resolved project root', () => {
+    const spawnFn = mockSpawn();
+    const hasJest = jest.fn(() => true);
+    const result = runVerification({
+      spawnFn,
+      log: () => {},
+      hasJest,
+      projectRoot: '/repo',
+    });
+
+    expect(result.failed).toHaveLength(0);
+    expect(hasJest).toHaveBeenCalledWith('/repo');
+    expect(spawnFn).toHaveBeenCalledWith(
+      'git',
+      ['ls-files', '*.js'],
+      expect.objectContaining({ cwd: '/repo' })
+    );
+    expect(spawnFn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(Array),
+      expect.objectContaining({ cwd: '/repo' })
+    );
+  });
+
   test('truncates long output with a marker', () => {
     expect(truncate('x'.repeat(100), 10)).toContain('[truncated 90 chars]');
   });

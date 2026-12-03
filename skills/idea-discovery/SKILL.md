@@ -115,7 +115,7 @@ loading `solution-brainstorming`. Then:
    brainstorming** (recommended), **Stop at the idea**, or free text. Skip this
    question if the user already asked for both the idea and the solution.
 3. If continuing, load `solution-brainstorming` with the skill tool
-   (`name: "solution-brainstorming"`) and pass the idea document path. Do not
+   (`id: "solution-brainstorming"`) and pass the idea document path. Do not
    delegate this to a subagent.
 4. If the skill tool is unavailable, follow the `solution-brainstorming`
    instructions directly in the main session.

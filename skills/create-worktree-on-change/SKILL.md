@@ -44,20 +44,24 @@ about to change something.
 ## Steps
 
 1. Choose a short task name.
-2. From the repository root, create or reuse the worktree and print its path:
+2. Run the toolkit script from the repository where you want the worktree;
+   `<toolkit-root>` is the checkout that contains `skills/`:
 
    ```bash
-   node skills/create-worktree-on-change/ensure-worktree.js <name>
+   node <toolkit-root>/skills/create-worktree-on-change/ensure-worktree.js <name>
    ```
+
+   When the toolkit itself is the working repository,
+   `node skills/create-worktree-on-change/ensure-worktree.js` is equivalent.
 
    The command prints JSON with the branch and worktree path.
 
 3. Use that path as the working directory for every subsequent command.
 4. To create the worktree and, when it already has pending changes, run the
-   review-and-PR workflow:
+   review-and-PR workflow from the same repository:
 
    ```bash
-   node create-and-review.js <name>
+   node <toolkit-root>/create-and-review.js <name>
    ```
 
    A fresh worktree has no changes, so the PR workflow is skipped for it. If the

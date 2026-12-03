@@ -78,8 +78,10 @@ empty description is not evidence.
 `implementation` runs it before a task can be marked complete:
 
 ```bash
-node skills/test-driven-development/check-tdd-evidence.js <task-file>
+node <toolkit-root>/skills/test-driven-development/check-tdd-evidence.js <task-file>
 ```
+
+`<toolkit-root>` is the checkout that contains `skills/`.
 
 A non-zero result blocks completion. `review-and-pr` reuses the same validator
 over changed plan task files as a backstop; it does not define a second format.

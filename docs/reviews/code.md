@@ -1,32 +1,43 @@
 ---
 type: code
-head: 51ea5b41547225b390122508147a543ce448121c
+head: 057cb24155166dd1c251851cef2c375483245c22
 scripted_verdict: pass
 advisory_notes: >-
-  Reviewer: asked whether the rewritten README accurately describes the
-  repository and stays consistent with skills/README.md, ARCHITECTURE.md,
-  package.json, and opencode.jsonc. User approved without requested changes.
-  Finding: the README now covers purpose, layout, all registered skills,
-  prerequisites/config, common commands, and license; no contradictions found.
-  Devil's Advocate: challenged whether the gh prerequisite was understated given
-  PR monitoring and merge verification also use it, and whether POSIX-style
-  commands conflict with the Windows-oriented AGENTS.md. User approved as-is.
-  Findings: the prerequisite text already includes monitoring and merge
-  verification, and the commands are shell-neutral; no change required. Both
-  roles have no further questions.
+  Reviewer examined the V2 portability change set and asked: does project-root
+  resolution handle subdirectories and non-git directories; does the report land
+  where review-and-pr looks for it; does the validator still reject a missing
+  ./skills entry while accepting both config forms; are the root wrapper scripts
+  fixed for global use; does moving skills/README.md break registry validation;
+  and are any live references stale? Findings: resolveProjectRoot uses
+  git rev-parse --show-toplevel with a documented cwd fallback and is covered by
+  test/project-root.test.js; resolveReportPath anchors to projectRoot and a
+  nested-directory smoke test wrote the report at the repo root; validator tests
+  cover array, object, empty, and unreadable config; run-review-pr.js and
+  create-and-review.js require via __dirname and still operate on the target
+  repo; REGISTRY_FILES and tests were updated to skills/_docs/README.md and the
+  validator reports 17 skills and 0 errors; remaining skills/README.md mentions
+  are historical docs only. Devil's Advocate challenged the cwd fallback outside
+  git, the global-config precedence that hides project ./skills, external links
+  to the moved README, the 31-file scope, and overwriting the prior per-type
+  report. Resolutions: script-backed skills require a git repo, so the fallback
+  is a last resort; global override is expected V2 precedence and the merge to
+  main is the activation step; internal live references are updated and external
+  links are out of scope; every change traces to the agreed V2 list; the report
+  path is per-type by design and prior reports remain in git history. Both roles
+  have no further questions and found no blocking issues.
 approved: true
 ---
 # Review gate report - code
 
 Scripted verdict: **pass** (authoritative; advisory notes cannot change it).
 Baseline runner: `verification-before-completion`.
-Head: `51ea5b41547225b390122508147a543ce448121c`.
+Head: `057cb24155166dd1c251851cef2c375483245c22`.
 
 ## Check results
 
 | Check | Result | Output |
 | --- | --- | --- |
-| npm test | PASS | > opencode-toolkit@0.1.0 test > jest --runInBand  HEAD is now at 66e28eb initial HEAD is now at 66e28eb initial HEAD is now at 66e28eb initial  warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it Preparing worktree (new branch 'new-1795345357616') Preparing worktree (new branch 'reuse-1795345358002') Preparing worktree (new branch 'inside-1795345358523')  Test Suites: 13 passed, 13 total Tests:       126 passed, 126 total Snapshots:   0 total Time:        2.546 s, estimated 3 s Ran all test suites. |
+| npm test | PASS | > opencode-toolkit@0.1.0 test > jest --runInBand  HEAD is now at e12e623 initial HEAD is now at e12e623 initial HEAD is now at e12e623 initial  warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it Preparing worktree (new branch 'new-1796321517644') Preparing worktree (new branch 'reuse-1796321518162') Preparing worktree (new branch 'inside-1796321519032')  Test Suites: 14 passed, 14 total Tests:       129 passed, 129 total Snapshots:   0 total Time:        5.894 s Ran all test suites. |
 | node --check create-and-review.js | PASS | - |
 | node --check finish-worktree.js | PASS | - |
 | node --check run-review-pr.js | PASS | - |
@@ -60,39 +71,45 @@ Head: `51ea5b41547225b390122508147a543ce448121c`.
 | node --check test/skill-evals.test.js | PASS | - |
 | node --check test/test-driven-development-evidence.test.js | PASS | - |
 | node --check test/verification-before-completion.test.js | PASS | - |
-| git diff --check | PASS | warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it |
+| git diff --check | PASS | - |
 
 ## Advisory council appendix
 
-### Reviewer
+**Reviewer.** Questions and findings:
 
-Question: Does the rewritten README accurately describe the repository and stay
-consistent with `skills/README.md`, `ARCHITECTURE.md`, `package.json`, and
-`opencode.jsonc`?
+- Does project-root resolution handle subdirectories and non-git directories?
+  `resolveProjectRoot` uses `git rev-parse --show-toplevel` from the caller's
+  directory, so subdirectories resolve to the repo root; outside git it falls
+  back to the resolved cwd, and `test/project-root.test.js` covers both paths.
+- Does the review report land where `review-and-pr` looks for it?
+  `resolveReportPath` now anchors to `projectRoot`, and a nested-directory smoke
+  test wrote the report at the repository root rather than the subdirectory.
+- Does the validator still reject a missing `./skills` entry while accepting both
+  config forms? Tests cover the array form, the deprecated object form, empty
+  arrays/objects, and an unreadable config.
+- Are the root wrappers fixed for global use? `run-review-pr.js` and
+  `create-and-review.js` load toolkit modules via `__dirname` and still operate
+  on the target repository.
+- Does moving `skills/README.md` break registry validation? `REGISTRY_FILES` and
+  the tests now point at `skills/_docs/README.md`; the validator reports 17
+  skills and 0 errors.
+- Are any live references stale? Remaining `skills/README.md` mentions are in
+  historical `docs/ideas`, `docs/plans`, and `docs/reviews` artifacts only.
 
-User answer: Approved without requested changes.
+**Devil's Advocate.** Challenges and resolutions:
 
-Finding: The README now covers the repository's purpose, layout, all registered
-skills, prerequisites/config, common commands, and license. No contradictions
-with the source documents were found.
+- The cwd fallback outside git could write reports somewhere unintended. Script-
+  backed skills require a git repository, so the fallback is a last resort and
+  was already the behavior for non-git usage.
+- Explicit global `skills` precedence means this worktree's `./skills` can be
+  shadowed by the global path. That is expected V2 precedence; merging this
+  branch into main is the activation step.
+- Moving the README can break external bookmarks. Internal live references are
+  updated; external links are out of scope.
+- The 31-file scope is broad. Every change traces to the agreed V2 portability
+  list; there are no unrelated refactors.
+- Overwriting the prior per-type report loses its content. The report path is
+  per-type by design and prior reports remain in git history.
 
-### Devil's Advocate
-
-Challenge 1: The `gh` prerequisite could be understated because PR monitoring and
-merge verification also call it, not just PR creation.
-
-Resolution: The wording already lists "PR creation, monitoring, and merge
-verification". No change required.
-
-Challenge 2: The commands use POSIX-style line continuations while `AGENTS.md`
-shows Windows paths; this could confuse Windows readers.
-
-Resolution: The commands are shell-neutral (PowerShell supports backtick, but
-the documented commands are simple single-line `node`/`npm` invocations). No
-change required.
-
-User decision: Approved the artifact as-is.
-
-Both advisory roles have no further questions. These notes are advisory only;
-`scripted_verdict` remains `pass` and `approved` is now `true` by explicit user
-approval.
+Both roles have no further questions and found no blocking issues. Advisory
+only: these notes cannot change `scripted_verdict` or set `approved`.

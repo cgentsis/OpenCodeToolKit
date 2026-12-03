@@ -20,7 +20,7 @@ description: >-
 
 ## Evidence bar
 
-1. **Run the baseline checks from the repository root:**
+1. **Run the baseline checks from the repository being verified:**
 
    ```bash
    npm test
@@ -29,8 +29,9 @@ description: >-
    ```
 
    Documentation-only changes get no exemption. Add task-specific checks when
-   the change warrants them (for example, `node skills/skill-evals/run-evals.js
-   --offline` after editing a skill's eval files).
+   the change warrants them (for example,
+   `node <toolkit-root>/skills/skill-evals/run-evals.js --offline` after editing
+   a skill's eval files).
 
 2. **Read the output of every command.** Running a command is not evidence.
    A completion claim must cite the commands run and their observed results.
@@ -38,8 +39,12 @@ description: >-
 3. **Optionally, run the helper instead of typing the baseline commands:**
 
    ```bash
-   node skills/verification-before-completion/verify-completion.js
+   node <toolkit-root>/skills/verification-before-completion/verify-completion.js
    ```
+
+   `<toolkit-root>` is the checkout that contains `skills/`. Run it from the
+   repository being verified; the helper resolves that repository's git root and
+   runs its baseline checks there.
 
    It runs `npm test`, `node --check` on all tracked `.js` files, and `git diff
    --check`, prints each result, and exits non-zero if any check fails. Manual
