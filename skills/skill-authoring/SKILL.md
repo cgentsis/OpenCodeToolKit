@@ -23,11 +23,12 @@ description: >-
    checkout.
 2. Every skill must have `evals/evals.json` and `evals/trigger-evals.json`.
 3. Every skill must appear inside the marked registry blocks in
-   `skills/README.md` and `AGENTS.md`
+   `skills/_docs/README.md` and `AGENTS.md`
    (`<!-- skill-registry:start -->` / `<!-- skill-registry:end -->`).
-4. Run `node skills/skill-evals/run-evals.js --offline` and
-   `node skills/skill-authoring/validate-skill-set.js` before claiming done.
-   Both must pass; live checks are advisory only.
+4. Run `node <toolkit-root>/skills/skill-evals/run-evals.js --offline` and
+   `node <toolkit-root>/skills/skill-authoring/validate-skill-set.js` from the
+   toolkit root before claiming done. Both must pass; live checks are advisory
+   only.
 5. This skill is a thin repository-specific layer. Consult global
    `skill-creator` and `writing-skills` for generic craft, but keep this
    repository's conventions authoritative.
@@ -37,7 +38,10 @@ description: >-
 ### Create
 
 1. Pick a lowercase hyphenated name and create `skills/<name>/SKILL.md` with
-   `name` and triggering-focused `description` frontmatter.
+   `name` and triggering-focused `description` frontmatter. OpenCode derives the
+   skill `id` from the directory name (case-sensitive); `name` is display-only.
+   Keep skill-discovery docs under `skills/_docs/`: root-level `*.md` files in a
+   skill source are discovered as skills.
 2. Write a lean body: when to use, the workflow, hard rules, and boundaries.
    Put reusable conventions in `skills/_shared/` or a reference file rather
    than copying them.
@@ -71,8 +75,8 @@ description: >-
 
 ## Verification before done
 
-- `node skills/skill-authoring/validate-skill-set.js`
-- `node skills/skill-evals/run-evals.js --offline`
+- `node <toolkit-root>/skills/skill-authoring/validate-skill-set.js`
+- `node <toolkit-root>/skills/skill-evals/run-evals.js --offline`
 - `npm test` when script helpers or tests changed.
 - Follow `verification-before-completion` for the final claim; cite observed
   output rather than listing commands.

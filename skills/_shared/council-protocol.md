@@ -11,10 +11,11 @@ separate: put skill-specific content in `SKILL.md`, not here.
 
 ## Tooling in OpenCode
 
-- Load skills with the **skill tool** by `name` (for example,
-  `name: "idea-discovery"`). A skill is not an agent type. Never pass a skill
-  name to the **subagent** tool as its `agent`; there is no `idea-discovery`
-  agent and the call fails with "Unknown agent type".
+- Load skills with the **skill tool** by `id` (for example,
+  `id: "idea-discovery"`). The id is the skill directory name and is
+  case-sensitive; frontmatter `name` is display-only. A skill is not an agent
+  type. Never pass a skill id to the **subagent** tool as its `agent`; there is
+  no `idea-discovery` agent and the call fails with "Unknown agent type".
 - The subagent tool accepts `agent: "explore" | "general"`. Council roles are
   reasoning hats, not registered agents. Simulate them inline by default. If you
   spawn a `general` subagent for analysis, put the role description in its task

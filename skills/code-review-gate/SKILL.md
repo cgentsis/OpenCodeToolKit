@@ -11,12 +11,15 @@ type: code
 
 # Code Review Gate
 
-Alias of [`review-gate`](../review-gate/SKILL.md) with the type fixed to `code`.
-It adds no logic of its own: follow the core skill for the workflow, council
-protocol, and report contract.
+Repository alias wrapper for [`review-gate`](../review-gate/SKILL.md) with the
+type fixed to `code`. OpenCode loads this as its own skill id; `alias_of` and
+`type` are repository-only metadata read by this repository's validator, not by
+OpenCode. It adds no logic of its own: follow the core skill for the workflow,
+council protocol, and report contract.
 
-From the repository root, delegate with:
+Run from the repository under review; `<toolkit-root>` is the checkout that
+contains `skills/`:
 
 ```bash
-node skills/review-gate/run.js --type code
+node <toolkit-root>/skills/review-gate/run.js --type code
 ```

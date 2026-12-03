@@ -78,12 +78,16 @@ describe('skill-authoring validator helpers', () => {
     expect(listSkillNames('skills', fsLib)).toEqual(['alpha']);
   });
 
-  test('checks that opencode.jsonc registers ./skills', () => {
+  test('checks that opencode.jsonc registers ./skills in either config form', () => {
     const configPath = path.join('/root', 'opencode.jsonc');
-    const ok = fakeFs({ [configPath]: '{ "skills": { "paths": ["./skills"] } }' });
-    expect(checkDiscovery('/root', ok)).toEqual([]);
-    const bad = fakeFs({ [configPath]: '{ "skills": { "paths": [] } }' });
-    expect(checkDiscovery('/root', bad)[0]).toMatch(/does not register/);
+    const arrayForm = fakeFs({ [configPath]: '{ "skills": ["./skills"] }' });
+    expect(checkDiscovery('/root', arrayForm)).toEqual([]);
+    const objectForm = fakeFs({ [configPath]: '{ "skills": { "paths": ["./skills"] } }' });
+    expect(checkDiscovery('/root', objectForm)).toEqual([]);
+    const badArray = fakeFs({ [configPath]: '{ "skills": [] }' });
+    expect(checkDiscovery('/root', badArray)[0]).toMatch(/does not register/);
+    const badObject = fakeFs({ [configPath]: '{ "skills": { "paths": [] } }' });
+    expect(checkDiscovery('/root', badObject)[0]).toMatch(/does not register/);
     const missing = fakeFs({});
     expect(checkDiscovery('/root', missing)[0]).toMatch(/cannot read/);
   });

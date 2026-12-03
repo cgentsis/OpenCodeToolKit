@@ -131,9 +131,9 @@ describe('review-gate alias-aware validator helpers', () => {
       [path.join(ROOT, 'skills', CORE_ALIAS_SKILL, 'SKILL.md')]: skillMd({ aliases: [WRAPPER] }),
       [path.join(ROOT, 'skills', WRAPPER, 'SKILL.md')]: skillMd({ alias_of: CORE_ALIAS_SKILL }),
       [path.join(ROOT, 'skills', PLAIN, 'SKILL.md')]: skillMd({ name: PLAIN }),
-      [path.join(ROOT, 'skills', 'README.md')]: registry(names),
+      [path.join(ROOT, 'skills', '_docs', 'README.md')]: registry(names),
       [path.join(ROOT, 'AGENTS.md')]: registry(names),
-      [path.join(ROOT, 'opencode.jsonc')]: '{ "skills": { "paths": ["./skills"] } }',
+      [path.join(ROOT, 'opencode.jsonc')]: '{ "skills": ["./skills"] }',
     }, names);
 
     const result = validateSkillSet(ROOT, fsLib);

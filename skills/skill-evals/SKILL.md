@@ -19,10 +19,11 @@ description: >-
 
 ## Steps
 
-1. **Run offline validation from the repository root:**
+1. **Run offline validation from the toolkit root** (`<toolkit-root>` is the
+   checkout that contains `skills/`, which may not be your working repository):
 
    ```bash
-   node skills/skill-evals/run-evals.js --offline
+   node <toolkit-root>/skills/skill-evals/run-evals.js --offline
    ```
 
    This discovers every skill with `evals/evals.json` and
@@ -31,13 +32,13 @@ description: >-
 2. **To validate one skill, pass its directory name:**
 
    ```bash
-   node skills/skill-evals/run-evals.js idea-discovery
+   node <toolkit-root>/skills/skill-evals/run-evals.js idea-discovery
    ```
 
 3. **If you need an advisory live signal, opt in explicitly:**
 
    ```bash
-   node skills/skill-evals/run-evals.js --live
+   node <toolkit-root>/skills/skill-evals/run-evals.js --live
    ```
 
    Each eval prompt is sent to `opencode run`. Output is printed as a summary

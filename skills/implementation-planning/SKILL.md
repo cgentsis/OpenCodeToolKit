@@ -179,7 +179,7 @@ here**.
 If the user chooses handoff:
 
 1. Load the `implementation` skill with the skill tool
-   (`name: "implementation"`), passing the plan index path and the list of task
+   (`id: "implementation"`), passing the plan index path and the list of task
    files. Do not delegate this to a subagent.
 2. If the skill tool is unavailable, follow the `implementation` instructions
    directly in the main session.

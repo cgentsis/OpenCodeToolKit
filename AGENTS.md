@@ -23,11 +23,13 @@
 
 ## Skills vs. subagents
 
-- Skills are loaded with the **skill tool**, using the skill's `name` (for
-  example, `skill` with `name: "idea-discovery"` or
-  `name: "solution-brainstorming"`).
-- Skills are not agent types. Never pass a skill name to the **subagent** tool
-  as its `agent`; it accepts `explore` or `general`. A skill name fails with
+- Skills are loaded with the **skill tool**, using the skill's `id` (for
+  example, `skill` with `id: "idea-discovery"` or
+  `id: "solution-brainstorming"`). The id is the skill directory name and is
+  case-sensitive; the frontmatter `name` is display-only.
+- Agent instructions may reference a skill as `@skill-id`.
+- Skills are not agent types. Never pass a skill id to the **subagent** tool
+  as its `agent`; it accepts `explore` or `general`. A skill id fails with
   "Unknown agent type".
 - Skills that ask the user questions must run in the **main session**.
   Subagents cannot ask the user questions.
@@ -88,4 +90,4 @@
   confirmed. Do not start a later stage without its input artifact on disk.
 - Do not replace a council skill with a report-generating subagent. If a skill
   cannot be loaded, ask its stage questions directly in the main session.
-- See `skills/README.md` for the full pipeline and each skill's inputs/outputs.
+- See `skills/_docs/README.md` for the full pipeline and each skill's inputs/outputs.

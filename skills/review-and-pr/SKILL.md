@@ -25,17 +25,18 @@ description: >-
    have `approved: true`, have `scripted_verdict: pass`, and record the current
    `HEAD`. If it is missing, stale, unapproved, or based on failed checks, the
    script stops with an error telling you to run `code-review-gate` and approve
-   the report. Run `node skills/review-gate/run.js --type code`, read the
-   results, and only set `approved: true` after the user explicitly approves
-   the report. `DRY_RUN=yes` does not bypass this requirement.
+   the report. Run `node <toolkit-root>/skills/review-gate/run.js --type code`,
+   read the results, and only set `approved: true` after the user explicitly
+   approves the report. `DRY_RUN=yes` does not bypass this requirement.
 3. **Review what will be committed.** Run `git status --short` from the
-   repository root. If the change set is known, pass it as `COMMIT_PATHS` so
-   unrelated or untracked files are not staged. The script also prints the
-   pending changes before staging.
-4. **Run the workflow from the repository root:**
+   repository root of the repository you are changing. If the change set is
+   known, pass it as `COMMIT_PATHS` so unrelated or untracked files are not
+   staged. The script also prints the pending changes before staging.
+4. **Run the workflow from the repository you are changing.** `<toolkit-root>`
+   is the checkout that contains `skills/`:
 
    ```bash
-   node run-review-pr.js
+   node <toolkit-root>/run-review-pr.js
    ```
 
    The script prompts for confirmation unless `AUTO_PR=yes` is set. Use
@@ -44,7 +45,7 @@ description: >-
    with no authorization, stop and ask the user instead of setting it.
 
    ```bash
-   AUTO_PR=yes node run-review-pr.js
+   AUTO_PR=yes node <toolkit-root>/run-review-pr.js
    ```
 
 5. Report the PR URL printed by the command.
@@ -75,7 +76,7 @@ description: >-
 Preview first when unsure:
 
 ```bash
-DRY_RUN=yes node run-review-pr.js
+DRY_RUN=yes node <toolkit-root>/run-review-pr.js
 ```
 
 A dry run does not call `gh` or change anything; it only logs the commands it

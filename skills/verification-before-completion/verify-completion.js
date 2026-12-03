@@ -2,8 +2,8 @@
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { resolveProjectRoot } = require('../_shared/project-root.js');
 
-const repoRoot = path.resolve(__dirname, '..', '..');
 const MAX_OUTPUT_CHARS = 2000;
 // npm is a .cmd shim on Windows; invoke it through cmd.exe with a fixed
 // command string rather than enabling shell for every check.
@@ -29,14 +29,14 @@ const USAGE = [
   '  --help    Print this help.',
 ].join('\n');
 
-function jestExists() {
-  const binDir = path.join(repoRoot, 'node_modules', '.bin');
+function jestExists(cwd = process.cwd()) {
+  const binDir = path.join(resolveProjectRoot(cwd), 'node_modules', '.bin');
   return ['jest', 'jest.cmd', 'jest.ps1'].some((name) =>
     fs.existsSync(path.join(binDir, name))
   );
 }
 
-function collectTrackedFiles(spawnFn = spawnSync, cwd = repoRoot) {
+function collectTrackedFiles(spawnFn = spawnSync, cwd = process.cwd()) {
   const result = spawnFn('git', ['ls-files', '*.js'], {
     cwd,
     encoding: 'utf8',
@@ -77,18 +77,19 @@ function truncate(text, maxChars) {
 function runVerification(options = {}) {
   const {
     spawnFn = spawnSync,
-    cwd = repoRoot,
+    cwd = process.cwd(),
     log = console.log,
     maxChars = MAX_OUTPUT_CHARS,
     hasJest = jestExists,
   } = options;
+  const projectRoot = options.projectRoot || resolveProjectRoot(cwd);
 
-  const checks = buildChecks(collectTrackedFiles(spawnFn, cwd));
+  const checks = buildChecks(collectTrackedFiles(spawnFn, projectRoot));
   const results = [];
 
-  if (!hasJest() && checks.length) {
+  if (!hasJest(projectRoot) && checks.length) {
     log('npm test: BLOCKED');
-    log('  Jest is not installed in this worktree. Run npm install first.');
+    log('  Jest is not installed in this repository. Run npm install first.');
     log('  This is not a passing check.');
     results.push({ label: 'npm test', status: 1, output: 'Jest not installed' });
     checks.shift();
@@ -96,7 +97,7 @@ function runVerification(options = {}) {
 
   for (const check of checks) {
     const result = spawnFn(check.command, check.args, {
-      cwd,
+      cwd: projectRoot,
       encoding: 'utf8',
       windowsHide: true,
     });

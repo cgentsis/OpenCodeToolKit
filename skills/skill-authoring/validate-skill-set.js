@@ -10,7 +10,7 @@ const DEFAULT_ROOT = path.resolve(__dirname, '..', '..');
 const CORE_ALIAS_SKILL = 'review-gate';
 const START_MARKER = '<!-- skill-registry:start -->';
 const END_MARKER = '<!-- skill-registry:end -->';
-const REGISTRY_FILES = ['skills/README.md', 'AGENTS.md'];
+const REGISTRY_FILES = ['skills/_docs/README.md', 'AGENTS.md'];
 const CONFIG_FILE = 'opencode.jsonc';
 
 function readFile(file, fsLib = fs) {
@@ -138,15 +138,17 @@ function filterEvalWarnings(warnings = [], aliasNames = []) {
   ));
 }
 
+// OpenCode V2 prefers `"skills": ["..."]`; the deprecated object form
+// (`"skills": { "paths": ["..."] }`) is still accepted for compatibility.
 function checkDiscovery(root, fsLib = fs) {
   const config = readFile(path.join(root, CONFIG_FILE), fsLib);
   if (config.error) return [config.error];
-  const pathsMatch = config.content.match(/"paths"\s*:\s*\[([^\]]*)\]/);
-  const registersSkills = pathsMatch && (
-    pathsMatch[1].includes('"./skills"') || pathsMatch[1].includes('"skills"')
-  );
+  const arrayMatch = config.content.match(/"skills"\s*:\s*\[([^\]]*)\]/);
+  const objectMatch = config.content.match(/"paths"\s*:\s*\[([^\]]*)\]/);
+  const entries = arrayMatch ? arrayMatch[1] : (objectMatch ? objectMatch[1] : '');
+  const registersSkills = /"\s*(?:\.\/)?skills\s*"/.test(entries);
   if (!registersSkills) {
-    return [`${CONFIG_FILE}: skills.paths does not register ./skills`];
+    return [`${CONFIG_FILE}: skills configuration does not register ./skills`];
   }
   return [];
 }

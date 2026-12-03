@@ -15,10 +15,10 @@ aliases: [code-review-gate, design-review-gate, specs-review-gate]
 
 # Review Gate
 
-Read `../_shared/council-protocol.md` (`skills/_shared/council-protocol.md` from
-the repository root) before starting. It defines the question loop and how
-council conversations run. This file defines only this skill's types, CLI,
-workflow, and report contract; do not restate the shared protocol here.
+Read `../_shared/council-protocol.md` (`<toolkit-root>/skills/_shared/council-protocol.md`)
+before starting. It defines the question loop and how council conversations
+run. This file defines only this skill's types, CLI, workflow, and report
+contract; do not restate the shared protocol here.
 
 ## When to use
 
@@ -29,7 +29,9 @@ workflow, and report contract; do not restate the shared protocol here.
   consumes for code.
 - When triggered through an alias — `code-review-gate`, `design-review-gate`, or
   `specs-review-gate` — each of which fixes the type and delegates here. The
-  frontmatter `aliases:` list is the machine-readable registry of those wrappers.
+  frontmatter `aliases:` list is repository-only metadata read by this
+  repository's validator; OpenCode does not interpret it, and each wrapper is a
+  separate skill id.
 
 ## When not to use
 
@@ -44,13 +46,19 @@ workflow, and report contract; do not restate the shared protocol here.
 
 ## CLI
 
-Run from the repository root:
+Run from the repository being reviewed, using the script path inside the
+toolkit. `<toolkit-root>` is the checkout that contains `skills/`; it is often
+not the repository you are reviewing.
 
 ```bash
-node skills/review-gate/run.js --type code
-node skills/review-gate/run.js --type design --out docs/reviews/my-design.md
-node skills/review-gate/run.js --help
+node <toolkit-root>/skills/review-gate/run.js --type code
+node <toolkit-root>/skills/review-gate/run.js --type design --out docs/reviews/my-design.md
+node <toolkit-root>/skills/review-gate/run.js --help
 ```
+
+When the toolkit itself is the working repository, `node skills/review-gate/run.js`
+is equivalent. The report is written under the working repository's
+`docs/reviews/`.
 
 The runner loads `checks/<type>.json`, runs the configured scripted checks (the
 baseline `verification-before-completion` checks for every type), records the

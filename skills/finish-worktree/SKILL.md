@@ -30,19 +30,20 @@ description: >-
    The main checkout is the parent of the git common directory; confirm it with
    `git rev-parse --git-common-dir`. This ordering is deliberate: if preflight
    fails, the session is already somewhere safe and the worktree is intact.
-3. **Preflight from the main checkout, previewing first when unsure:**
+3. **Preflight from the main checkout, previewing first when unsure**;
+   `<toolkit-root>` is the checkout that contains `skills/`:
 
    ```bash
-   DRY_RUN=yes node finish-worktree.js <branch>
+   DRY_RUN=yes node <toolkit-root>/finish-worktree.js <branch>
    ```
 
    The script verifies that the PR is merged, the worktree is clean, the main
    checkout is on the base branch, and the target branch is fully merged. It
    fails closed on any lookup error and never deletes a remote branch.
-4. **Run the cleanup** from the repository root:
+4. **Run the cleanup from the main checkout:**
 
    ```bash
-   node finish-worktree.js <branch>
+   node <toolkit-root>/finish-worktree.js <branch>
    ```
 
    Pass the branch explicitly — it was captured in step 1, before the session

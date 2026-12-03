@@ -11,7 +11,6 @@ const {
   CHECKS_DIR,
   BASELINE_RUNNER,
   DEFAULT_REPORT_DIR,
-  REPO_ROOT,
 } = require('../skills/review-gate/run');
 
 const ROOT = path.resolve(path.sep, 'repo');
@@ -95,10 +94,10 @@ describe('review-gate runner helpers', () => {
   });
 
   test('report paths default to docs/reviews/<type>.md and honor --out', () => {
-    expect(resolveReportPath('code', null))
-      .toBe(path.join(REPO_ROOT, DEFAULT_REPORT_DIR, 'code.md'));
-    expect(resolveReportPath('design', 'custom/report.md'))
-      .toBe(path.join(REPO_ROOT, 'custom', 'report.md'));
+    expect(resolveReportPath('code', null, { projectRoot: ROOT }))
+      .toBe(path.join(ROOT, DEFAULT_REPORT_DIR, 'code.md'));
+    expect(resolveReportPath('design', 'custom/report.md', { projectRoot: ROOT }))
+      .toBe(path.join(ROOT, 'custom', 'report.md'));
     expect(resolveReportPath('bogus', null)).toBeNull();
 
     const defaults = configFs();
@@ -107,38 +106,40 @@ describe('review-gate runner helpers', () => {
       fsLib: defaults,
       log: jest.fn(),
       cwd: ROOT,
+      projectRoot: ROOT,
       getHead: () => HEAD,
       runChecks,
     })).toBe(0);
-    expect(writtenReport(defaults).path).toBe(path.join(REPO_ROOT, DEFAULT_REPORT_DIR, 'code.md'));
+    expect(writtenReport(defaults).path).toBe(path.join(ROOT, DEFAULT_REPORT_DIR, 'code.md'));
 
     const override = configFs();
     expect(runReview(['--type', 'code', '--out', 'reports/custom.md'], {
       fsLib: override,
       log: jest.fn(),
       cwd: ROOT,
+      projectRoot: ROOT,
       getHead: () => HEAD,
       runChecks,
     })).toBe(0);
-    expect(writtenReport(override).path).toBe(path.join(REPO_ROOT, 'reports', 'custom.md'));
+    expect(writtenReport(override).path).toBe(path.join(ROOT, 'reports', 'custom.md'));
   });
 
-  test('default report path resolves against REPO_ROOT even when cwd differs', () => {
+  test('default report path follows the project root, not the toolkit checkout', () => {
     const otherCwd = path.join(ROOT, 'nested', 'dir');
-    expect(otherCwd).not.toBe(REPO_ROOT);
 
-    expect(resolveReportPath('code', null, { cwd: otherCwd }))
-      .toBe(path.join(REPO_ROOT, DEFAULT_REPORT_DIR, 'code.md'));
+    expect(resolveReportPath('code', null, { projectRoot: otherCwd }))
+      .toBe(path.join(otherCwd, DEFAULT_REPORT_DIR, 'code.md'));
 
     const fsLib = configFs();
     expect(runReview(['--type', 'code'], {
       fsLib,
       log: jest.fn(),
       cwd: otherCwd,
+      projectRoot: otherCwd,
       getHead: () => HEAD,
       runChecks: () => ({ results: [{ label: 'npm test', status: 0, output: '' }] }),
     })).toBe(0);
-    expect(writtenReport(fsLib).path).toBe(path.join(REPO_ROOT, DEFAULT_REPORT_DIR, 'code.md'));
+    expect(writtenReport(fsLib).path).toBe(path.join(otherCwd, DEFAULT_REPORT_DIR, 'code.md'));
   });
 
   test('frontmatter serialization and parsing round-trip parsed fields and body', () => {

@@ -3,8 +3,8 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { runVerification } = require('../verification-before-completion/verify-completion.js');
+const { resolveProjectRoot } = require('../_shared/project-root.js');
 
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const CHECKS_DIR = path.join(__dirname, 'checks');
 const DEFAULT_REPORT_DIR = path.join('docs', 'reviews');
 const VALID_TYPES = ['code', 'design', 'specs'];
@@ -63,10 +63,14 @@ function parseArgs(argv = []) {
 function resolveReportPath(type, out, options = {}) {
   if (!VALID_TYPES.includes(type)) return null;
   const relative = out || path.join(DEFAULT_REPORT_DIR, `${type}.md`);
-  // Reports are anchored to the repository root, not the caller's cwd:
-  // review-and-pr looks for docs/reviews/code.md at the root and would
-  // otherwise report a report written from a subdirectory as missing.
-  return path.resolve(REPO_ROOT, relative);
+  // Reports are anchored to the repository under review, not the caller's cwd
+  // or the toolkit checkout: review-and-pr looks for docs/reviews/code.md at
+  // that root and would otherwise report a report written from a subdirectory
+  // as missing. This keeps the gate usable when the skills are installed
+  // globally and the working repository is not the toolkit.
+  const projectRoot = options.projectRoot
+    || resolveProjectRoot(options.cwd || process.cwd());
+  return path.resolve(projectRoot, relative);
 }
 
 // Loads checks/<type>.json. Only the shared baseline runner is supported; an
@@ -82,7 +86,7 @@ function loadCheckConfig(type, fsLib = fs) {
 }
 
 function readHead(options = {}) {
-  const { spawnFn = spawnSync, cwd = REPO_ROOT } = options;
+  const { spawnFn = spawnSync, cwd = process.cwd() } = options;
   const result = spawnFn('git', ['rev-parse', 'HEAD'], {
     cwd,
     encoding: 'utf8',
@@ -271,9 +275,12 @@ function runReview(argv = process.argv.slice(2), options = {}) {
     spawnFn = spawnSync,
     log = console.log,
     cwd = process.cwd(),
+    projectRoot: explicitProjectRoot,
     runChecks = runVerification,
     getHead = readHead,
   } = options;
+
+  const projectRoot = explicitProjectRoot || resolveProjectRoot(cwd);
 
   const args = parseArgs(argv);
   if (args.help) {
@@ -303,12 +310,12 @@ function runReview(argv = process.argv.slice(2), options = {}) {
     return 2;
   }
 
-  const outPath = resolveReportPath(args.type, args.out);
+  const outPath = resolveReportPath(args.type, args.out, { projectRoot });
   const head = getHead({ spawnFn, cwd });
 
   let verification;
   try {
-    verification = runChecks({ cwd, log });
+    verification = runChecks({ cwd, projectRoot, log });
   } catch (error) {
     log(`Error: baseline checks could not run: ${error.message}`);
     return 2;
@@ -353,7 +360,6 @@ module.exports = {
   USAGE,
   VALID_TYPES,
   BASELINE_RUNNER,
-  REPO_ROOT,
   CHECKS_DIR,
   DEFAULT_REPORT_DIR,
 };

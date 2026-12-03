@@ -63,7 +63,7 @@ or `review-and-pr` for those steps.
    3. Implement the change, including tests where the task requires them.
    4. Run the listed verification/tests and fix in-scope failures.
    5. For executable-behavior changes, follow `test-driven-development` and run
-      `node skills/test-driven-development/check-tdd-evidence.js <task-file>`.
+      `node <toolkit-root>/skills/test-driven-development/check-tdd-evidence.js <task-file>`.
       If it exits non-zero, keep the task in progress and do not mark it
       complete.
    6. Add a `## Status` section to the task file with `complete`, the date, and
@@ -75,7 +75,7 @@ or `review-and-pr` for those steps.
 5. **Report.** List completed tasks, changed files, verification results, and
    any remaining open questions.
 6. **Hand off.** Ask whether to proceed with `review-and-pr`. If yes, load it
-   with the skill tool (`name: "review-and-pr"`). If the skill tool is
+   with the skill tool (`id: "review-and-pr"`). If the skill tool is
    unavailable, tell the user to run it. Do not commit, push, or open a PR
    yourself.
 

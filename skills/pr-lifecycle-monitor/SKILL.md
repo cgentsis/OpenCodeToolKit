@@ -69,10 +69,10 @@ description: >-
 
 ## Entrypoint and companions
 
-- Scripts: `skills/pr-lifecycle-monitor/monitor.js`,
-  `skills/pr-lifecycle-monitor/wait-for-activity.js`,
-  `skills/pr-lifecycle-monitor/reactions.js`, and
-  `skills/pr-lifecycle-monitor/cleanup.js`.
+- Scripts live under `<toolkit-root>/skills/pr-lifecycle-monitor/`:
+  `monitor.js`, `wait-for-activity.js`, `reactions.js`, and `cleanup.js`.
+  `<toolkit-root>` is the checkout that contains `skills/`; it may differ from
+  the repository whose PR is tracked.
 - Task prompts: `skills/pr-lifecycle-monitor/evals/evals.json`.
 - Trigger queries: `skills/pr-lifecycle-monitor/evals/trigger-evals.json`.
 - The script owns deterministic detection, deduplication, authorization checks,

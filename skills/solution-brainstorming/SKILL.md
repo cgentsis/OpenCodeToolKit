@@ -147,7 +147,7 @@ whether the user wants an implementation plan. Do not implement the solution in
 this skill.
 
 If the user wants a plan, load `implementation-planning` with the skill tool
-(`name: "implementation-planning"`) and pass the solution artifact path. Do not
+(`id: "implementation-planning"`) and pass the solution artifact path. Do not
 delegate this to a subagent. If the skill tool is unavailable, follow the
 `implementation-planning` instructions directly in the main session.
 
