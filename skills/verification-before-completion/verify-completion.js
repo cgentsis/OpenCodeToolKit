@@ -19,6 +19,12 @@ const BASELINE_CHECKS = [
   { label: 'git diff --check', command: 'git', args: ['diff', '--check'] },
 ];
 
+const DOTNET_BASELINE_CHECKS = [
+  { label: 'dotnet build -c Debug', command: 'dotnet', args: ['build', '-c', 'Debug'] },
+  { label: 'dotnet test -c Debug --filter "Category!=Integration"', command: 'dotnet', args: ['test', '-c', 'Debug', '--filter', 'Category!=Integration'] },
+  { label: 'git diff --check', command: 'git', args: ['diff', '--check'] },
+];
+
 const USAGE = [
   'Usage: node skills/verification-before-completion/verify-completion.js [options]',
   '',
@@ -34,6 +40,23 @@ function jestExists(cwd = process.cwd()) {
   return ['jest', 'jest.cmd', 'jest.ps1'].some((name) =>
     fs.existsSync(path.join(binDir, name))
   );
+}
+
+function hasDotNetProject(cwd = process.cwd(), spawnFn = spawnSync) {
+  const projectRoot = resolveProjectRoot(cwd);
+  const result = spawnFn('git', ['ls-files', '*.sln', '*.slnx', '*.csproj'], {
+    cwd: projectRoot,
+    encoding: 'utf8',
+    windowsHide: true,
+  });
+  if (result && result.status === 0) {
+    return (result.stdout || '').trim().length > 0;
+  }
+  try {
+    return fs.readdirSync(projectRoot).some((name) => /\.(sln|slnx|csproj)$/i.test(name));
+  } catch (_error) {
+    return false;
+  }
 }
 
 function collectTrackedFiles(spawnFn = spawnSync, cwd = process.cwd()) {
@@ -67,6 +90,17 @@ function buildChecks(files) {
   return checks;
 }
 
+function buildDotNetChecks() {
+  return DOTNET_BASELINE_CHECKS.map((check) => ({ ...check, args: [...check.args] }));
+}
+
+function selectBaselineChecks(projectRoot, spawnFn = spawnSync) {
+  if (hasDotNetProject(projectRoot, spawnFn)) {
+    return { mode: 'dotnet', checks: buildDotNetChecks() };
+  }
+  return { mode: 'node', checks: buildChecks(collectTrackedFiles(spawnFn, projectRoot)) };
+}
+
 function truncate(text, maxChars) {
   const value = text || '';
   return value.length > maxChars
@@ -83,11 +117,10 @@ function runVerification(options = {}) {
     hasJest = jestExists,
   } = options;
   const projectRoot = options.projectRoot || resolveProjectRoot(cwd);
-
-  const checks = buildChecks(collectTrackedFiles(spawnFn, projectRoot));
+  const { mode, checks } = selectBaselineChecks(projectRoot, spawnFn);
   const results = [];
 
-  if (!hasJest(projectRoot) && checks.length) {
+  if (mode === 'node' && !hasJest(projectRoot) && checks.length) {
     log('npm test: BLOCKED');
     log('  Jest is not installed in this repository. Run npm install first.');
     log('  This is not a passing check.');
@@ -115,7 +148,7 @@ function runVerification(options = {}) {
 
   const failed = results.filter((result) => result.status !== 0);
   log(`Summary: ${results.length - failed.length} passed, ${failed.length} failed.`);
-  return { results, failed };
+  return { results, failed, mode };
 }
 
 function main(argv) {
@@ -133,9 +166,13 @@ if (require.main === module) {
 
 module.exports = {
   BASELINE_CHECKS,
+  DOTNET_BASELINE_CHECKS,
   USAGE,
   buildChecks,
+  buildDotNetChecks,
   collectTrackedFiles,
+  hasDotNetProject,
+  selectBaselineChecks,
   truncate,
   runVerification,
   main,

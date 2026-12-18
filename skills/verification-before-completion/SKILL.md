@@ -20,13 +20,24 @@ description: >-
 
 ## Evidence bar
 
-1. **Run the baseline checks from the repository being verified:**
+1. **Run the baseline checks from the repository being verified.** The checks
+   depend on the repository type:
 
-   ```bash
-   npm test
-   node --check <each JavaScript file you changed>
-   git diff --check
-   ```
+   - **Node/JavaScript repository** (no .NET project files detected):
+
+     ```bash
+     npm test
+     node --check <each JavaScript file you changed>
+     git diff --check
+     ```
+
+   - **.NET repository** (`*.sln`, `*.slnx`, or `*.csproj` detected):
+
+     ```bash
+     dotnet build -c Debug
+     dotnet test -c Debug --filter "Category!=Integration"
+     git diff --check
+     ```
 
    Documentation-only changes get no exemption. Add task-specific checks when
    the change warrants them (for example,
@@ -43,12 +54,14 @@ description: >-
    ```
 
    `<toolkit-root>` is the checkout that contains `skills/`. Run it from the
-   repository being verified; the helper resolves that repository's git root and
-   runs its baseline checks there.
+   repository being verified; the helper resolves that repository's git root,
+   detects the repository type, and runs the matching baseline checks there.
 
-   It runs `npm test`, `node --check` on all tracked `.js` files, and `git diff
-   --check`, prints each result, and exits non-zero if any check fails. Manual
-   evidence is equally valid; the helper is an accelerator, not a gate.
+   For Node/JavaScript repositories it runs `npm test`, `node --check` on all
+   tracked `.js` files, and `git diff --check`. For .NET repositories it runs
+   `dotnet build -c Debug`, `dotnet test -c Debug --filter
+   "Category!=Integration"`, and `git diff --check`. Manual evidence is equally
+   valid; the helper is an accelerator, not a gate.
 
 ## Failure rule
 

@@ -1,8 +1,11 @@
 const {
   BASELINE_CHECKS,
+  DOTNET_BASELINE_CHECKS,
   USAGE,
   buildChecks,
   collectTrackedFiles,
+  hasDotNetProject,
+  selectBaselineChecks,
   truncate,
   runVerification,
   main,
@@ -10,11 +13,20 @@ const {
 
 function mockSpawn(overrides = {}) {
   return jest.fn((command, args) => {
-    if (command === 'git' && args[0] === 'ls-files') {
+    if (command === 'git' && args[0] === 'ls-files' && args[1] === '*.js') {
       return { status: 0, stdout: overrides.trackedFiles ?? 'scripts/one.js\nscripts/two.js\n' };
+    }
+    if (command === 'git' && args[0] === 'ls-files' && args[1] === '*.sln') {
+      return { status: 0, stdout: overrides.dotnetFiles ?? '' };
     }
     if (command === 'npm' || args.includes('npm test')) {
       return { status: overrides.npmStatus ?? 0, stdout: 'Test Suites: 4 passed, 4 total\n' };
+    }
+    if (command === 'dotnet' && args[0] === 'build') {
+      return { status: overrides.dotnetBuildStatus ?? 0, stdout: 'Build succeeded.\n' };
+    }
+    if (command === 'dotnet' && args[0] === 'test') {
+      return { status: overrides.dotnetTestStatus ?? 0, stdout: 'Passed!  - Failed: 0, Passed: 1\n' };
     }
     if (args[0] === '--check') {
       return { status: overrides.nodeStatus ?? 0, stdout: '' };
@@ -40,6 +52,14 @@ describe('verify-completion helper', () => {
     ]);
   });
 
+  test('dotnet baseline checks are a single constant', () => {
+    expect(DOTNET_BASELINE_CHECKS.map((check) => check.label)).toEqual([
+      'dotnet build -c Debug',
+      'dotnet test -c Debug --filter "Category!=Integration"',
+      'git diff --check',
+    ]);
+  });
+
   test('expands node --check to one invocation per tracked file', () => {
     const checks = buildChecks(['a.js', 'b.js']);
     expect(checks.map((check) => check.label)).toEqual([
@@ -56,10 +76,27 @@ describe('verify-completion helper', () => {
     expect(spawnFn).toHaveBeenCalledWith('git', ['ls-files', '*.js'], expect.any(Object));
   });
 
+  test('detects dotnet projects from tracked project files', () => {
+    const spawnFn = mockSpawn({ dotnetFiles: 'src/App/App.csproj\n' });
+    expect(hasDotNetProject('/repo', spawnFn)).toBe(true);
+  });
+
+  test('selects dotnet baseline checks for dotnet repos', () => {
+    const spawnFn = mockSpawn({ dotnetFiles: 'OpenQuant.NET.slnx\n' });
+    const selected = selectBaselineChecks('/repo', spawnFn);
+    expect(selected.mode).toBe('dotnet');
+    expect(selected.checks.map((check) => check.label)).toEqual([
+      'dotnet build -c Debug',
+      'dotnet test -c Debug --filter "Category!=Integration"',
+      'git diff --check',
+    ]);
+  });
+
   test('reports success when all checks pass', () => {
     const { lines, log } = capture();
     const result = runVerification({ spawnFn: mockSpawn(), log, hasJest: () => true });
 
+    expect(result.mode).toBe('node');
     expect(result.failed).toHaveLength(0);
     expect(lines.join('\n')).toContain('npm test: PASS');
     expect(lines.join('\n')).toContain('git diff --check: PASS');
@@ -90,6 +127,19 @@ describe('verify-completion helper', () => {
     const ranNpm = spawnFn.mock.calls.some(([, args]) =>
       args.includes('test') || args.includes('npm test')
     );
+    expect(ranNpm).toBe(false);
+  });
+
+  test('runs dotnet baseline checks for dotnet repos', () => {
+    const spawnFn = mockSpawn({ dotnetFiles: 'src/App/App.csproj\n' });
+    const { lines, log } = capture();
+    const result = runVerification({ spawnFn, log, hasJest: () => false, projectRoot: '/repo' });
+
+    expect(result.mode).toBe('dotnet');
+    expect(result.failed).toHaveLength(0);
+    expect(lines.join('\n')).toContain('dotnet build -c Debug: PASS');
+    expect(lines.join('\n')).toContain('dotnet test -c Debug --filter "Category!=Integration": PASS');
+    const ranNpm = spawnFn.mock.calls.some(([command, args]) => command === 'npm' || (args || []).includes('npm test'));
     expect(ranNpm).toBe(false);
   });
 
